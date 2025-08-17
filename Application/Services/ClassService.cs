@@ -42,6 +42,10 @@ namespace Application.Services
             {
                 throw new ArgumentException("Capacity must be greater than zero.");
             }
+            if (classDto.Price <= 0)
+            {
+                throw new ArgumentException("Price must be greater than zero.");
+            }
 
             var classEntity = new Class
             {
@@ -49,7 +53,8 @@ namespace Application.Services
                 TrainerId = classDto.TrainerId,
                 StartTime = classDto.StartTime,
                 EndTime = classDto.EndTime,
-                Capacity = classDto.Capacity
+                Capacity = classDto.Capacity,
+                Price = (int)classDto.Price
             };
             await _classRepository.AddAsync(classEntity);
             classDto.Id = classEntity.Id;
@@ -75,7 +80,8 @@ namespace Application.Services
                 TrainerName = c.Trainer?.Name ?? "Unknown",
                 StartTime = c.StartTime,
                 EndTime = c.EndTime,
-                Capacity = c.Capacity
+                Capacity = c.Capacity,
+                Price = (int)c.Price
             }).ToList();
         }
 
@@ -90,7 +96,8 @@ namespace Application.Services
                 TrainerName = classEntity.Trainer?.Name ?? "Unknown",
                 StartTime = classEntity.StartTime,
                 EndTime = classEntity.EndTime,
-                Capacity = classEntity.Capacity
+                Capacity = classEntity.Capacity,
+                Price = (int)classEntity.Price
             };
         }
 
@@ -116,6 +123,10 @@ namespace Application.Services
             {
                 throw new ArgumentException("Capacity must be greater than zero.");
             }
+            if (classDto.Price <= 0)
+            {
+                throw new ArgumentException("Price must be greater than zero.");
+            }
 
             var classEntity = await _classRepository.GetByIdAsync(classDto.Id.Value);
             if (classEntity == null)
@@ -128,10 +139,11 @@ namespace Application.Services
             classEntity.StartTime = classDto.StartTime;
             classEntity.EndTime = classDto.EndTime;
             classEntity.Capacity = classDto.Capacity;
+            classEntity.Price = Convert.ToDecimal(classDto.Price); 
 
             await _classRepository.UpdateAsync(classEntity);
         }
-    }
+    }   
 
     public interface IClassService
     {

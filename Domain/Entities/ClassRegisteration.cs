@@ -14,5 +14,6 @@ namespace Domain.Entities
         public DateTime RegisterationDate { get; set; }
         public  User? User { get; set; } 
         public Class? Class { get; set; }
+        public decimal Price { get; set; }
     }
 }

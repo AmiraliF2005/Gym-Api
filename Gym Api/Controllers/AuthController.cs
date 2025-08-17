@@ -48,27 +48,65 @@ namespace Gym_Api.Controllers
         [HttpPost("login")]
         public async Task<IActionResult> Login(UserDto userDto)
         {
-            if (userDto == null)
+            try
             {
-                return BadRequest("Invalid request body.");
-            }
 
-            var user = await _context.Users.FirstOrDefaultAsync(u => u.UserName == userDto.Username);
-            if (user == null || !BCrypt.Net.BCrypt.Verify(userDto.Password, user.PasswordHash))
+                var user = await _context.Users
+                    .FirstOrDefaultAsync(u => u.UserName == userDto.Username);
+
+                if (user == null || !BCrypt.Net.BCrypt.Verify(userDto.Password, user.PasswordHash))
+                {
+                    return Unauthorized("نام کاربری یا رمز عبور اشتباه است.");
+                }
+
+                if (user.Id <= 0)
+                {
+                    Console.WriteLine($"Invalid user ID: {user.Id} for username: {user.UserName}");
+                    return StatusCode(500, new { Message = "شناسه کاربر نامعتبر است." });
+                }
+
+                var claims = new[]
+                {
+                    new Claim(JwtRegisteredClaimNames.Sub, user.UserName),
+                    new Claim("UserId", user.Id.ToString()),
+                    new Claim(ClaimTypes.Name, user.UserName),
+                    new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
+                var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+                var token = new JwtSecurityToken(
+                    issuer: _configuration["Jwt:Issuer"],
+                    audience: _configuration["Jwt:Audience"],
+                    claims: claims,
+                    expires: DateTime.UtcNow.AddDays(1),
+                    signingCredentials: creds);
+
+                return Ok(new { token = new JwtSecurityTokenHandler().WriteToken(token) });
+            }
+            catch (Exception ex)
             {
-                return Unauthorized("Invalid credentials.");
+                Console.WriteLine($"Error in Login: {ex.Message}\nStackTrace: {ex.StackTrace}");
+                return StatusCode(500, new { Message = "خطا در ورود به سیستم", Error = ex.Message });
             }
-
-            var token = GenerateJwtToken(user);
-            return Ok(new { Token = token });
         }
 
         private string GenerateJwtToken(User user)
         {
+            if (user.Id <= 0)
+            {
+                throw new ArgumentException("شناسه کاربر نامعتبر است.");
+            }
+
             var claims = new[]
             {
+                new Claim(JwtRegisteredClaimNames.Sub, user.UserName),
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-                new Claim(ClaimTypes.Name, user.UserName)
+                new Claim(ClaimTypes.Name, user.UserName),
+                new Claim(ClaimTypes.Email, user.Email ?? string.Empty),
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]));
@@ -78,10 +116,10 @@ namespace Gym_Api.Controllers
                 issuer: _configuration["Jwt:Issuer"],
                 audience: _configuration["Jwt:Audience"],
                 claims: claims,
-                expires: DateTime.Now.AddDays(1),
+                expires: DateTime.UtcNow.AddDays(1),
                 signingCredentials: creds);
 
-            return new JwtSecurityTokenHandler().WriteToken(token);
+            return new JwtSecurityTokenHandler().WriteToken(token); ;
         }
     }
 }

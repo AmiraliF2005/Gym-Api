@@ -14,7 +14,6 @@ namespace Application.Mapping
         public MappingProfile()
         {
             CreateMap<TrainerDto, Trainer>();
-            // اگر لازم داری، برعکسش هم تعریف کن:
             CreateMap<Trainer, TrainerDto>();
             CreateMap<ClassDto, Class>()
                 .ForMember(dest => dest.Trainer, opt => opt.Ignore());

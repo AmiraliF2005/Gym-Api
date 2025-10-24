@@ -15,5 +15,6 @@ namespace Domain.Entities
         public required string SubscriptionType { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+        public List<Class> Classes { get; set; } = new();
     }
 }

@@ -37,14 +37,19 @@ namespace Application.Services
             await _repository.AddAsync(member);
         }
 
-        public Task UpdateMemberAsync(MemberDto memberDto)
+        public async Task UpdateMemberAsync(MemberDto memberDto)
         {
-            throw new NotImplementedException();
+            var member = await _repository.GetByIdAsync(memberDto.Id);
+            if (member == null) throw new Exception("Member not found");
+            _mapper.Map(memberDto, member);
+            await _repository.UpdateAsync(member);
         }
 
-        public Task DeleteMemberAsync(int id)
+        public async Task DeleteMemberAsync(int id)
         {
-            throw new NotImplementedException();
+            await _repository.DeleteAsync(id);
         }
+
+
     }
 }

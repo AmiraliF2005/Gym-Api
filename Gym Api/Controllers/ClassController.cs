@@ -82,5 +82,19 @@ namespace Gym_Api.Controllers
                 return StatusCode(500, $"Internal server error: {ex.Message}"); // کد 500 برای خطاهای غیرمنتظره
             }
         }
+
+        [HttpPost("check-availability")]
+        public async Task<IActionResult> CheckAvailability([FromBody] ClassAvailabilityRequest request)
+        {
+            var isAvailable = await _classService.CheckClassAvailabilityAsync(request);
+            return Ok(isAvailable);
+        }
+
+        [HttpPost("enroll")]
+        public async Task<IActionResult> Enroll([FromBody] EnrollmentRequestDto request)
+        {
+            await _classService.EnrollMemberAsync(request);
+            return Ok();
+        }
     }
 }

@@ -14,5 +14,6 @@ namespace Infrastructure.Repositories
         Task AddAsync(Member member);
         Task DeleteAsync(int id);
         Task UpdateAsync(Member member);
+        Task<List<Class>> GetMemberClassesAsync(int memberId);
     }
 }

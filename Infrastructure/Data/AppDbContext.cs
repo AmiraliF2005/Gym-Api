@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Application.Dtos;
 using Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,7 @@ namespace Infrastructure.Data
         public DbSet<Class> Classes { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<ClassRegisteration> ClassRegistrations { get; set; }
+        public DbSet<Enrollment> Enrollments { get; set; }
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             

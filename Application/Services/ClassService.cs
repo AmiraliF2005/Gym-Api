@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Application.Dtos;
+using AutoMapper;
 using Domain.Entities;
 using Infrastructure.Data;
 using Infrastructure.Repositories;
@@ -15,10 +16,22 @@ namespace Application.Services
     {
         private readonly IClassRepository _classRepository;
         private readonly AppDbContext _context;
-        public ClassService(IClassRepository classRepository , AppDbContext context)
+        private readonly IMemberRepository _memberRepository;
+        private readonly IMapper _mapper;
+        private readonly IMemberRepository _memberRepo;
+        private readonly IClassRepository _classRepo;
+        private readonly IEnrollmentRepository _enrollmentRepo;
+        public ClassService(IClassRepository classRepository , AppDbContext context, IMemberRepository memberRepository, IMapper mapper,
+            IMemberRepository memberRepo, IClassRepository classRepo , IEnrollmentRepository enrollmentRepo)
         {
+            _enrollmentRepo = enrollmentRepo;
+            _classRepo = classRepo;
             _classRepository = classRepository;
             _context = context;
+            _memberRepo = memberRepo;
+            _memberRepository = memberRepository;
+            _mapper = mapper;
+            _enrollmentRepo = enrollmentRepo;
         }
         public async Task AddAsync(ClassDto classDto)
         {
@@ -93,6 +106,7 @@ namespace Application.Services
             {
                 Id = classEntity.Id,
                 Name = classEntity.Name,
+                TrainerId = classEntity.TrainerId,
                 TrainerName = classEntity.Trainer?.Name ?? "Unknown",
                 StartTime = classEntity.StartTime,
                 EndTime = classEntity.EndTime,
@@ -143,6 +157,43 @@ namespace Application.Services
 
             await _classRepository.UpdateAsync(classEntity);
         }
+        public async Task<bool> CheckClassAvailabilityAsync(ClassAvailabilityRequest request)
+        {
+            var memberClasses = await _memberRepo.GetMemberClassesAsync(request.MemberId);
+            // استفاده از Any به جای Count برای چک کردن تکراری بودن
+            var isDuplicate = memberClasses.Any(c => c.Id == request.ClassId);
+            if (isDuplicate) return false;
+
+            var selectedClass = await _classRepo.GetByIdAsync(request.ClassId);
+            if (selectedClass == null) return false;
+
+            foreach (var mc in memberClasses)
+            {
+                if (IsOverlapping(mc.StartTime, mc.EndTime, selectedClass.StartTime, selectedClass.EndTime))
+                    return false;
+            }
+            return true;
+        }
+
+        public async Task EnrollMemberAsync(EnrollmentRequestDto request)
+        {
+            var isAvailable = await CheckClassAvailabilityAsync(new ClassAvailabilityRequest
+            {
+                MemberId = request.MemberId,
+                ClassId = request.ClassId
+            });
+            if (!isAvailable) throw new InvalidOperationException("تداخل زمانی یا ثبت‌نام تکراری");
+
+            var enrollment = new Enrollment { MemberId = request.MemberId, ClassId = request.ClassId };
+            await _enrollmentRepo.AddAsync(enrollment);
+        }
+
+        private bool IsOverlapping(DateTime s1, DateTime e1, DateTime s2, DateTime e2)
+        {
+            return s1 < e2 && s2 < e1;
+        }
+
+        
     }   
 
     public interface IClassService
@@ -152,5 +203,7 @@ namespace Application.Services
         Task AddAsync(ClassDto classDto);
         Task DeleteAsync(int id);
         Task UpdateAsync(ClassDto classDto);
+        Task<bool> CheckClassAvailabilityAsync(ClassAvailabilityRequest request);
+        Task EnrollMemberAsync(EnrollmentRequestDto request);
     }
 }

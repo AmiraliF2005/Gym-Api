@@ -42,5 +42,13 @@ namespace Infrastructure.Repositories
             context.Members.Update(member);
             await context.SaveChangesAsync();
         }
+
+        public async Task<List<Class>> GetMemberClassesAsync(int memberId)
+        {
+            return await context.Members
+                .Where(m => m.Id == memberId)
+                .SelectMany(m => m.Classes)
+                .ToListAsync();
+        }
     }
 }

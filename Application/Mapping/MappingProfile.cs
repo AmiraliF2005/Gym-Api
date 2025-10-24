@@ -15,6 +15,7 @@ namespace Application.Mapping
         {
             CreateMap<TrainerDto, Trainer>();
             CreateMap<Trainer, TrainerDto>();
+            CreateMap<Member, MemberDto>().ReverseMap();
             CreateMap<ClassDto, Class>()
                 .ForMember(dest => dest.Trainer, opt => opt.Ignore());
         }

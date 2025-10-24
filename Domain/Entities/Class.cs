@@ -16,5 +16,6 @@ namespace Domain.Entities
         public DateTime EndTime { get; set; }
         public int Capacity { get; set; }
         public decimal Price { get; set; }
+        public List<Member> Members { get; set; } = new();
     }
 }
